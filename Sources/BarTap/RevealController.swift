@@ -92,6 +92,13 @@ final class RevealController {
 
     private func commit() {
         commits += 1
+        if StatusBarController.isUnifiedMenuBarOS {
+            layoutProblem = nil
+            model.layoutBlocked = false
+            appliedLevel = .revealedAll
+            onChange?()
+            return
+        }
         let frames = bar.ownFrames()
         let wantsCollapse = model.effectiveLevel < .revealedAll || (model.layoutBlocked && !model.arranging)
         if wantsCollapse || model.layoutBlocked {

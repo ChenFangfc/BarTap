@@ -10,6 +10,11 @@ import BarTapCore
 final class StatusBarController: NSObject {
     enum Click { case toggle, toggleAll, menu }
 
+    /// macOS 27 unified status items inside MenuBarAgent and triggers a native `<<` overflow button
+    /// whenever a wide separator is used. In this mode BarTap skips divider items so it never
+    /// triggers the system overflow chevron while keeping stats, AI usage, power, and menus intact.
+    static let isUnifiedMenuBarOS: Bool = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+
     static let collapsedLength: CGFloat = 10_000
     /// Collapsed dividers are always wider than this, so window geometry can tell them apart
     /// from real icons (see `separatorWidthThreshold`).
@@ -78,13 +83,15 @@ final class StatusBarController: NSObject {
         configureButton(toggle, identifier: "bartap.toggle", label: L("BarTap: show or hide menu bar icons"))
         toggleItem = toggle
 
-        let hidden = NSStatusBar.system.statusItem(withLength: Self.dividerLength)
-        hidden.autosaveName = Name.hidden
-        hidden.behavior = []
-        configureButton(hidden, identifier: "bartap.hidden", label: L("BarTap divider: icons to the left are hidden"))
-        hiddenItem = hidden
+        if !Self.isUnifiedMenuBarOS {
+            let hidden = NSStatusBar.system.statusItem(withLength: Self.dividerLength)
+            hidden.autosaveName = Name.hidden
+            hidden.behavior = []
+            configureButton(hidden, identifier: "bartap.hidden", label: L("BarTap divider: icons to the left are hidden"))
+            hiddenItem = hidden
 
-        if alwaysHidden { createAlwaysItem() }
+            if alwaysHidden { createAlwaysItem() }
+        }
         appliedLevel = nil
     }
 
@@ -99,6 +106,7 @@ final class StatusBarController: NSObject {
     }
 
     func setAlwaysHiddenEnabled(_ on: Bool) {
+        guard !Self.isUnifiedMenuBarOS else { return }
         if on {
             createAlwaysItem()
         } else if let item = alwaysItem {
@@ -230,6 +238,7 @@ final class StatusBarController: NSObject {
     /// Pushes *every* third-party icon (ours included) off the bar, leaving only the system's pinned
     /// Control Center and clock. An optional exit button sits right of the separator.
     func setCleanMode(_ on: Bool, showExit: Bool) {
+        guard !Self.isUnifiedMenuBarOS else { return }
         if on == isCleanModeOn { return }
         let d = UserDefaults.standard
         if on {

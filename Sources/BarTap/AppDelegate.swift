@@ -361,6 +361,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SettingsHost {
     // MARK: Events
 
     private func handleClick(_ click: StatusBarController.Click) {
+        if StatusBarController.isUnifiedMenuBarOS {
+            bar.showMenu()
+            return
+        }
         switch click {
         case .toggle:
             if reveal.isCleanMode { reveal.setCleanMode(false); return }
@@ -547,7 +551,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SettingsHost {
         var badge: Icons.Badge?
         if reveal.layoutProblem != nil && reveal.layoutProblem != .notReady { badge = .warning } else if keepAwake.isActive { badge = .awake }
         let tip: String
-        if let p = reveal.layoutProblem, p != .notReady {
+        if StatusBarController.isUnifiedMenuBarOS {
+            tip = "BarTap"
+        } else if let p = reveal.layoutProblem, p != .notReady {
             tip = L("BarTap can't hide icons: its dividers are out of order. Right-click for help.")
         } else {
             tip = level == .collapsed ? L("Click to show hidden icons (⌥-click: all)") : L("Click to hide icons")
@@ -589,6 +595,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SettingsHost {
     }
 
     private func applyToggleHover() {
+        if StatusBarController.isUnifiedMenuBarOS {
+            togglePresenter.hoverActive = false
+            return
+        }
         var c = togglePresenter.config
         c.hoverEnabled = settings.toggleHoverOpen
         c.dwell = settings.hoverDelay
